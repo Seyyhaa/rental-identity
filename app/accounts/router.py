@@ -183,8 +183,14 @@ def invite(tenant: str, body: Invite, request: Request, db=Depends(database)):
         },
     )
     audit(db, user["id"], tenant, "staff.invited")
+    shop = one(db, "SELECT name FROM tenants WHERE id=:tenant", tenant=tenant)
     db.commit()
-    send_link("invite", body.email, token)
+    send_link(
+        "invite",
+        body.email,
+        token,
+        {"shop": shop["name"] if shop else None, "role": body.role},
+    )
     return {"accepted": True}
 
 

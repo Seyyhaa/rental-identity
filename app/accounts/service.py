@@ -5,11 +5,11 @@ import os
 import secrets
 import smtplib
 from datetime import timedelta
-from email.message import EmailMessage
 from urllib.parse import urlencode
 
 from fastapi import HTTPException, Request
 
+from app.accounts.mail import compose
 from app.core import execute, many, now, one, uid
 
 
@@ -125,20 +125,12 @@ def consume(db, kind, token):
     return value
 
 
-def send_link(kind, address, token):
+def send_link(kind, address, token, context=None):
     if token is None:
         return
-    message = EmailMessage()
-    message["From"] = os.getenv("SMTP_FROM", "motokh@example.test")
-    message["To"] = address
-    message["Subject"] = {
-        "verify": "Verify your MotoKh address",
-        "reset": "Reset your MotoKh password",
-        "invite": "Join a MotoKh shop",
-    }[kind]
     query = urlencode({"action": kind, "token": token})
-    message.set_content(
-        f"{message['Subject']}\n\n{os.environ['APP_ORIGIN']}/account?{query}\n"
+    message = compose(
+        kind, address, f"{os.environ['APP_ORIGIN']}/account?{query}", context
     )
     try:
         with smtplib.SMTP(
