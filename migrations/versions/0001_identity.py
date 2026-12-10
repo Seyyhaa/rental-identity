@@ -1,3 +1,22 @@
+# First migration: creates every table of identity_db.
+#
+# Migrations are hand-written raw SQL, numbered "0001", "0002", ... Deployment
+# runs "alembic upgrade head" before the new image starts, and a rollback runs
+# the previous image against the migrated database. So a later migration must
+# stay backward compatible: add tables or columns, never drop or rename them in
+# the same release.
+#
+# Tables:
+#   users         accounts; password is NULL for Google-only accounts
+#   sessions      sign-in sessions, stored as the SHA-256 digest of the token
+#   tokens        one-time email links (verify, reset, invite), also as digests;
+#                 the tokens_throttle index serves the 60-second throttle check
+#   identities    which Google account (subject) belongs to which user
+#   oauth_states  Google sign-ins in progress (10 minutes)
+#   tenants       shops, with status pending, approved or rejected
+#   memberships   who works in which shop, as owner, staff or finance
+#   audit         who did what, for shop and staff changes
+
 from alembic import op
 
 revision = "0001"
@@ -47,6 +66,8 @@ CREATE TABLE oauth_states (
     """)
 
 
+# Removes everything again. Used only on a development database; production
+# rollbacks redeploy the previous image instead.
 def downgrade():
     op.execute(
         "DROP TABLE oauth_states, audit, memberships, tenants, identities, tokens, sessions, users"
